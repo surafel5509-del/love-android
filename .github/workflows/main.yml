@@ -58,6 +58,12 @@ jobs:
         name: build-log-${{ matrix.build_type }}
         path: /tmp/build.log
         if-no-files-found: ignore
+    - name: Create gist with build log on failure
+      if: failure()
+      run: |
+        gh auth login --with-token ${{ secrets.GITHUB_TOKEN }}
+        GIST_URL=$(gh gist create --title "build-log-${{ matrix.build_type }}-$(date +%s)" /tmp/build.log)
+        echo "Gist created: $GIST_URL"
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
