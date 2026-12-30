@@ -41,44 +41,20 @@ jobs:
     - name: Build Normal Flavor
       run: |
         for i in 1 2 3; do
-          echo "=== Build attempt $i ==="
-          bash ./gradlew --no-daemon --stacktrace assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log
-          if [ $? -eq 0 ]; then break; fi
+          bash ./gradlew --no-daemon assembleNormalRecord${{ matrix.build_type }} && break
           echo "Build attempt $i failed, retrying..."
-          sleep 15
-          if [ "$i" = "3" ]; then
-            echo "=== ALL BUILD ATTEMPTS FAILED ==="
-            exit 1
-          fi
+          sleep 10
+          if [ "$i" = "3" ]; then exit 1; fi
         done
-    - name: Upload build log on failure
-      if: failure()
-      uses: actions/upload-artifact@v4
-      with:
-        name: build-log-${{ matrix.build_type }}
-        path: /tmp/build.log
-        if-no-files-found: ignore
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
         for i in 1 2 3; do
-          echo "=== Bundle attempt $i ==="
-          bash ./gradlew --no-daemon --stacktrace bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease 2>&1 | tee /tmp/bundle.log
-          if [ $? -eq 0 ]; then break; fi
+          bash ./gradlew --no-daemon bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
           echo "Bundle attempt $i failed, retrying..."
-          sleep 15
-          if [ "$i" = "3" ]; then
-            echo "=== ALL BUNDLE ATTEMPTS FAILED ==="
-            exit 1
-          fi
+          sleep 10
+          if [ "$i" = "3" ]; then exit 1; fi
         done
-    - name: Upload bundle log on failure
-      if: failure() && matrix.build_type == 'Release'
-      uses: actions/upload-artifact@v4
-      with:
-        name: bundle-log-Release
-        path: /tmp/bundle.log
-        if-no-files-found: ignore
     - name: Verify love3d library in APK
       run: |
         APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
