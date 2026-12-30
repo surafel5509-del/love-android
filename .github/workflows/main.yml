@@ -48,17 +48,21 @@ jobs:
     - name: Report build error via API
       if: failure()
       run: |
-        ERROR_SUMMARY=$(grep -iE "FAILED|error|Error|Exception|What went wrong|Caused by" /tmp/build.log | tail -30)
+        ERROR_SUMMARY=$(grep -iE "FAILED|error|Error|Exception|What went wrong|Caused by" /tmp/build.log | tail -50)
         echo "## Build Error Summary" >> $GITHUB_STEP_SUMMARY
         echo '```' >> $GITHUB_STEP_SUMMARY
         echo "$ERROR_SUMMARY" >> $GITHUB_STEP_SUMMARY
         echo '```' >> $GITHUB_STEP_SUMMARY
-        # Create a gist via API for programmatic access
-        curl -s -X POST https://api.github.com/gists \
+        # Create a GitHub issue with the error for programmatic access
+        BODY=$(python3 -c "
+import json
+print(json.dumps({'title': 'CI Build Error - Debug', 'body': 'Build failed on commit ${{ github.sha }}.\n\n\`\`\`\n${ERROR_SUMMARY}\n\`\`\`'}))
+")
+        curl -s -X POST https://api.github.com/repos/${{ github.repository }}/issues \
           -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
           -H "Accept: application/vnd.github.v3+json" \
-          -d "{\"description\":\"Build error\",\"public\":false,\"files\":{\"error.log\":{\"content\":\"${ERROR_SUMMARY}\"}}}" \
-          2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('html_url','FAILED'))" 2>/dev/null || echo "gist creation failed"
+          -d "$BODY" \
+          2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(f'Issue created: {d.get(\"html_url\",\"FAILED\")}')" 2>/dev/null || echo "issue creation failed"
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
