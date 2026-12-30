@@ -66,13 +66,19 @@ jobs:
           sleep 10
           if [ "$i" = "3" ]; then exit 1; fi
         done
+    - name: List all build outputs
+      run: |
+        echo "=== All APK files ==="
+        find app/build/outputs -name "*.apk" -print 2>/dev/null || echo "No APK files found"
+        echo "=== All AAB files ==="
+        find app/build/outputs -name "*.aab" -print 2>/dev/null || echo "No AAB files found"
+        echo "=== APK directory listing ==="
+        ls -laR app/build/outputs/apk/ 2>/dev/null || echo "No apk directory"
     - name: Verify love3d library in APK
       run: |
-        APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
+        APK=$(find app/build/outputs -name "*.apk" | head -1)
         if [ -z "$APK" ]; then
-          echo "ERROR: No APK found in app/build/outputs/apk/normalRecord/${{ matrix.build_type }}"
-          echo "All APK files in build outputs:"
-          find app/build/outputs -name "*.apk" -print 2>/dev/null || echo "No APK files found"
+          echo "ERROR: No APK found anywhere in build outputs"
           exit 1
         fi
         echo "Found APK: $APK"
@@ -81,12 +87,9 @@ jobs:
     - name: Copy APK/AAB to known location
       run: |
         mkdir -p /tmp/apk-out
-        APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
-        if [ -n "$APK" ]; then
-          echo "Found APK: $APK"
-          cp "$APK" /tmp/apk-out/
-        fi
-        find app/build/outputs/bundle -name "*.aab" -exec cp {} /tmp/apk-out/ \; 2>/dev/null || true
+        find app/build/outputs -name "*.apk" -exec cp {} /tmp/apk-out/ \; 2>/dev/null || true
+        find app/build/outputs -name "*.aab" -exec cp {} /tmp/apk-out/ \; 2>/dev/null || true
+        echo "=== /tmp/apk-out contents ==="
         ls -la /tmp/apk-out/
     - name: Artifact (Normal debug APK)
       if: ${{ matrix.build_type == 'Debug' }}
