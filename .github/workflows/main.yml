@@ -38,7 +38,12 @@ jobs:
         )
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
-      run: bash ./gradlew --no-daemon --stacktrace bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
+      run: |
+        bash ./gradlew --no-daemon --stacktrace bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease 2>&1 | tee /tmp/bundle.log || (
+          echo "=== BUNDLE BUILD FAILED ==="
+          tail -100 /tmp/bundle.log
+          exit 1
+        )
     - name: Verify love3d library in APK
       run: |
         APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
