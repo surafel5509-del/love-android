@@ -31,7 +31,15 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
     - name: Build Normal Flavor
-      run: bash ./gradlew assembleNormalRecord${{ matrix.build_type }}
+      run: |
+        bash ./gradlew assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log
+        EXIT_CODE=${PIPESTATUS[0]}
+        if [ "$EXIT_CODE" -ne 0 ]; then
+          echo "::error::Build failed with exit code $EXIT_CODE"
+          echo "::error::Last 80 lines of build output:"
+          tail -80 /tmp/build.log | sed 's/^/::error::/'
+          exit $EXIT_CODE
+        fi
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
