@@ -11,6 +11,8 @@
 #include "love3d/render/Material.h"
 #include "love3d/render/Camera.h"
 #include "love3d/render/Light.h"
+#include "love3d/render/RenderList.h"
+#include "love3d/render/Sky.h"
 #include "love3d/render/ShadowMap.h"
 #include "love3d/render/PostFX.h"
 
