@@ -31,40 +31,10 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
     - name: Build Normal Flavor
-      run: |
-        for i in 1 2 3; do
-          echo "=== Build attempt $i ==="
-          bash ./gradlew --no-daemon --console=plain assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log
-          if [ ${PIPESTATUS[0]} -eq 0 ]; then break; fi
-          echo "Build attempt $i failed (exit ${PIPESTATUS[0]}), retrying..."
-          sleep 10
-          if [ "$i" = "3" ]; then
-            echo "=== ALL BUILD ATTEMPTS FAILED ==="
-            echo "=== Error summary ==="
-            grep -iE "FAILED|error|Error|Exception|What went wrong|Caused by" /tmp/build.log | tail -30
-            exit 1
-          fi
-        done
-    - name: Report build error via API
-      if: failure()
-      run: |
-        ERROR_SUMMARY=$(grep -iE "FAILED|error|Error|Exception|What went wrong|Caused by" /tmp/build.log | tail -50)
-        echo "## Build Error Summary" >> $GITHUB_STEP_SUMMARY
-        echo '```' >> $GITHUB_STEP_SUMMARY
-        echo "$ERROR_SUMMARY" >> $GITHUB_STEP_SUMMARY
-        echo '```' >> $GITHUB_STEP_SUMMARY
-        echo "ERROR_SUMMARY_START"
-        echo "$ERROR_SUMMARY"
-        echo "ERROR_SUMMARY_END"
+      run: bash ./gradlew assembleNormalRecord${{ matrix.build_type }}
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
-      run: |
-        for i in 1 2 3; do
-          bash ./gradlew --no-daemon bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
-          echo "Bundle attempt $i failed, retrying..."
-          sleep 10
-          if [ "$i" = "3" ]; then exit 1; fi
-        done
+      run: bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
     - name: Verify love3d library in APK
       run: |
         APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
