@@ -30,7 +30,12 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
     - name: Build Normal Flavor
-      run: bash ./gradlew assembleNormalRecord${{ matrix.build_type }}
+      run: |
+        bash ./gradlew assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log || (
+          echo "=== BUILD FAILED ==="
+          tail -100 /tmp/build.log
+          exit 1
+        )
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
