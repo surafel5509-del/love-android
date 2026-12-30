@@ -30,10 +30,22 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
     - name: Build Normal Flavor
-      run: bash ./gradlew assembleNormalRecord${{ matrix.build_type }}
+      run: |
+        for i in 1 2 3 4 5; do
+          bash ./gradlew assembleNormalRecord${{ matrix.build_type }} && break
+          echo "Build attempt $i failed, retrying..."
+          sleep 10
+          if [ "$i" = "5" ]; then exit 1; fi
+        done
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
-      run: bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
+      run: |
+        for i in 1 2 3 4 5; do
+          bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
+          echo "Bundle attempt $i failed, retrying..."
+          sleep 10
+          if [ "$i" = "5" ]; then exit 1; fi
+        done
     - name: Verify love3d library in APK
       run: |
         APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
