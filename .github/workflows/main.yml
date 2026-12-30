@@ -77,41 +77,46 @@ jobs:
         fi
         echo "Checking $APK for liblove3d.so..."
         unzip -l "$APK" | grep -E "liblove3d\.so" || echo "WARNING: liblove3d.so not found in APK"
+    - name: Copy APK to output dir
+      run: |
+        mkdir -p /tmp/apk-out
+        find app/build/outputs -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp {} /tmp/apk-out/ \;
+        ls -la /tmp/apk-out/
     - name: Artifact (Normal debug APK)
       if: ${{ matrix.build_type == 'Debug' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-debug.apk
-        path: app/build/outputs/apk/**/*.apk
-        if-no-files-found: warn
+        path: /tmp/apk-out/*.apk
+        if-no-files-found: error
     - name: Artifact (Normal unsigned APK)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android.apk
-        path: app/build/outputs/apk/**/*.apk
-        if-no-files-found: warn
+        path: /tmp/apk-out/*.apk
+        if-no-files-found: error
     - name: Artifact (Normal AAB w/o recording)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-ps.aab
-        path: app/build/outputs/bundle/**/*.aab
-        if-no-files-found: warn
+        path: /tmp/apk-out/*.aab
+        if-no-files-found: error
     - name: Artifact (Embed AAB)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-embed-record.aab
-        path: app/build/outputs/bundle/**/*.aab
-        if-no-files-found: warn
+        path: /tmp/apk-out/*.aab
+        if-no-files-found: error
     - name: Artifact (Embed AAB w/o recording)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-embed.aab
-        path: app/build/outputs/bundle/**/*.aab
-        if-no-files-found: warn
+        path: /tmp/apk-out/*.aab
+        if-no-files-found: error
     - name: Artifact (Debug symbols)
       uses: actions/upload-artifact@v4
       with:
