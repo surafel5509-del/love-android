@@ -31,14 +31,17 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
     - name: Build Normal Flavor
-      run: |
-        bash ./gradlew --no-daemon assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log || (
-          echo "=== BUILD FAILED ==="
-          tail -150 /tmp/build.log
-          exit 1
-        )
+      retry:
+        max: 3
+        delay: 10
+        wait: 10
+      run: bash ./gradlew --no-daemon assembleNormalRecord${{ matrix.build_type }}
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
+      retry:
+        max: 3
+        delay: 10
+        wait: 10
       run: bash ./gradlew --no-daemon bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
     - name: Verify love3d library in APK
       run: |
