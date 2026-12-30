@@ -53,16 +53,9 @@ jobs:
         echo '```' >> $GITHUB_STEP_SUMMARY
         echo "$ERROR_SUMMARY" >> $GITHUB_STEP_SUMMARY
         echo '```' >> $GITHUB_STEP_SUMMARY
-        # Create a GitHub issue with the error for programmatic access
-        BODY=$(python3 -c "
-import json
-print(json.dumps({'title': 'CI Build Error - Debug', 'body': 'Build failed on commit ${{ github.sha }}.\n\n\`\`\`\n${ERROR_SUMMARY}\n\`\`\`'}))
-")
-        curl -s -X POST https://api.github.com/repos/${{ github.repository }}/issues \
-          -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-          -H "Accept: application/vnd.github.v3+json" \
-          -d "$BODY" \
-          2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(f'Issue created: {d.get(\"html_url\",\"FAILED\")}')" 2>/dev/null || echo "issue creation failed"
+        echo "ERROR_SUMMARY_START"
+        echo "$ERROR_SUMMARY"
+        echo "ERROR_SUMMARY_END"
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
