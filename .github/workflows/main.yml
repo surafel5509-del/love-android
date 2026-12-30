@@ -23,17 +23,19 @@ jobs:
       with:
         submodules: true
     - name: Setup Java 17
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v4
       with:
-        distribution: temurin
+        distribution: adopt-hotspot
         java-version: 17
         cache: gradle
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
+    - name: Clear Gradle cache
+      run: rm -rf ~/.gradle/caches ~/.gradle/wrapper ~/.gradle/daemon
     - name: Build Normal Flavor
       run: |
         for i in 1 2 3 4 5; do
-          bash ./gradlew --no-daemon --rerun-tasks assembleNormalRecord${{ matrix.build_type }} && break
+          bash ./gradlew --no-daemon assembleNormalRecord${{ matrix.build_type }} && break
           echo "Build attempt $i failed, retrying..."
           sleep 10
           if [ "$i" = "5" ]; then exit 1; fi
@@ -42,7 +44,7 @@ jobs:
       if: ${{ matrix.build_type == 'Release' }}
       run: |
         for i in 1 2 3 4 5; do
-          bash ./gradlew --no-daemon --rerun-tasks bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
+          bash ./gradlew --no-daemon bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
           echo "Bundle attempt $i failed, retrying..."
           sleep 10
           if [ "$i" = "5" ]; then exit 1; fi
