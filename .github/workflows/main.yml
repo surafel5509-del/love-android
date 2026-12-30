@@ -53,10 +53,12 @@ jobs:
         echo '```' >> $GITHUB_STEP_SUMMARY
         echo "$ERROR_SUMMARY" >> $GITHUB_STEP_SUMMARY
         echo '```' >> $GITHUB_STEP_SUMMARY
-        # Also create a gist via API for programmatic access
-        gh api -X POST -f description="Build error log" -f 'files[error.log]={content}' \
-          --jq '.html_url' <<< "${ERROR_SUMMARY}" > /tmp/gist_url.txt 2>/dev/null || true
-        cat /tmp/gist_url.txt
+        # Create a gist via API for programmatic access
+        curl -s -X POST https://api.github.com/gists \
+          -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+          -H "Accept: application/vnd.github.v3+json" \
+          -d "{\"description\":\"Build error\",\"public\":false,\"files\":{\"error.log\":{\"content\":\"${ERROR_SUMMARY}\"}}}" \
+          2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('html_url','FAILED'))" 2>/dev/null || echo "gist creation failed"
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
