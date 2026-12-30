@@ -33,11 +33,30 @@ jobs:
     - name: Build Normal Flavor
       run: |
         for i in 1 2 3; do
-          bash ./gradlew --no-daemon assembleNormalRecord${{ matrix.build_type }} && break
-          echo "Build attempt $i failed, retrying..."
+          echo "=== Build attempt $i ==="
+          bash ./gradlew --no-daemon --console=plain assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log
+          if [ ${PIPESTATUS[0]} -eq 0 ]; then break; fi
+          echo "Build attempt $i failed (exit ${PIPESTATUS[0]}), retrying..."
           sleep 10
-          if [ "$i" = "3" ]; then exit 1; fi
+          if [ "$i" = "3" ]; then
+            echo "=== ALL BUILD ATTEMPTS FAILED ==="
+            echo "=== Error summary ==="
+            grep -iE "FAILED|error|Error|Exception|What went wrong|Caused by" /tmp/build.log | tail -30
+            exit 1
+          fi
         done
+    - name: Report build error via API
+      if: failure()
+      run: |
+        ERROR_SUMMARY=$(grep -iE "FAILED|error|Error|Exception|What went wrong|Caused by" /tmp/build.log | tail -30)
+        echo "## Build Error Summary" >> $GITHUB_STEP_SUMMARY
+        echo '```' >> $GITHUB_STEP_SUMMARY
+        echo "$ERROR_SUMMARY" >> $GITHUB_STEP_SUMMARY
+        echo '```' >> $GITHUB_STEP_SUMMARY
+        # Also create a gist via API for programmatic access
+        gh api -X POST -f description="Build error log" -f 'files[error.log]={content}' \
+          --jq '.html_url' <<< "${ERROR_SUMMARY}" > /tmp/gist_url.txt 2>/dev/null || true
+        cat /tmp/gist_url.txt
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
