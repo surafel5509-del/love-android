@@ -36,6 +36,12 @@ if(NOT Python_Interpreter_FOUND)
 	message(WARNING "No Python detected, Android.mk won't be converted to CMakeLists.txt!")
 endif()
 
+# ---- LOVE3D 3D engine module ----------------------------------------------
+# Built after megasource so the LuaJIT target is available for linking.
+set(LOVE3D_LUA_TARGET luajit)
+add_subdirectory(love3d)
+add_dependencies(love_android love3d)
+
 # List lua-modules
 
 file(GLOB MODULE_LIST

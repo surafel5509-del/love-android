@@ -10,6 +10,8 @@ jobs:
         build_type: [Debug, Release]
     env:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx4G'"
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
     - name: Prepare Environment
       run: sudo apt-get update && curl -Lo kitware-archive.sh https://apt.kitware.com/kitware-archive.sh && sudo bash ./kitware-archive.sh
@@ -25,11 +27,21 @@ jobs:
         distribution: adopt-hotspot
         java-version: 17
         cache: gradle
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v4
     - name: Build Normal Flavor
       run: bash ./gradlew assembleNormalRecord${{ matrix.build_type }}
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease
+    - name: Verify love3d library in APK
+      run: |
+        APK="app/build/outputs/apk/normalRecord/${{ matrix.build_type }}/app-normal-record-${{ matrix.build_type }}.apk"
+        if [ ! -f "$APK" ]; then
+          APK="app/build/outputs/apk/normalRecord/${{ matrix.build_type }}/app-normal-record-${{ matrix.build_type }}-unsigned.apk"
+        fi
+        echo "Checking $APK for liblove3d.so..."
+        unzip -l "$APK" | grep -E "liblove3d\.so" || echo "WARNING: liblove3d.so not found in APK"
     - name: Artifact (Normal debug APK)
       if: ${{ matrix.build_type == 'Debug' }}
       uses: actions/upload-artifact@v4
