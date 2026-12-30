@@ -6,6 +6,7 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     strategy:
+      max-parallel: 1
       matrix:
         build_type: [Debug, Release]
     env:
@@ -32,7 +33,7 @@ jobs:
     - name: Build Normal Flavor
       run: |
         for i in 1 2 3 4 5; do
-          bash ./gradlew assembleNormalRecord${{ matrix.build_type }} && break
+          bash ./gradlew --no-daemon assembleNormalRecord${{ matrix.build_type }} && break
           echo "Build attempt $i failed, retrying..."
           sleep 10
           if [ "$i" = "5" ]; then exit 1; fi
@@ -41,7 +42,7 @@ jobs:
       if: ${{ matrix.build_type == 'Release' }}
       run: |
         for i in 1 2 3 4 5; do
-          bash ./gradlew bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
+          bash ./gradlew --no-daemon bundleNormalNoRecordRelease bundleEmbedRecordRelease bundleEmbedNoRecordRelease && break
           echo "Bundle attempt $i failed, retrying..."
           sleep 10
           if [ "$i" = "5" ]; then exit 1; fi
