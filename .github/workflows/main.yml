@@ -66,6 +66,8 @@ jobs:
           sleep 10
           if [ "$i" = "3" ]; then exit 1; fi
         done
+    - name: List build outputs
+      run: find app/build/outputs -type f \( -name "*.apk" -o -name "*.aab" \) 2>/dev/null || echo "No APK/AAB outputs found"
     - name: Verify love3d library in APK
       run: |
         APK=$(find app/build/outputs/apk/normalRecord/${{ matrix.build_type }} -name "*.apk" | head -1)
@@ -80,31 +82,36 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: love-android-debug.apk
-        path: app/build/outputs/apk/normalRecord/debug/*.apk
+        path: app/build/outputs/apk/**/*.apk
+        if-no-files-found: warn
     - name: Artifact (Normal unsigned APK)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android.apk
-        path: app/build/outputs/apk/normalRecord/release/*.apk
+        path: app/build/outputs/apk/**/*.apk
+        if-no-files-found: warn
     - name: Artifact (Normal AAB w/o recording)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-ps.aab
-        path: app/build/outputs/bundle/normalNoRecordRelease/*.aab
+        path: app/build/outputs/bundle/**/*.aab
+        if-no-files-found: warn
     - name: Artifact (Embed AAB)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-embed-record.aab
-        path: app/build/outputs/bundle/embedRecordRelease/*.aab
+        path: app/build/outputs/bundle/**/*.aab
+        if-no-files-found: warn
     - name: Artifact (Embed AAB w/o recording)
       if: ${{ matrix.build_type == 'Release' }}
       uses: actions/upload-artifact@v4
       with:
         name: love-android-embed.aab
-        path: app/build/outputs/bundle/embedNoRecordRelease/*.aab
+        path: app/build/outputs/bundle/**/*.aab
+        if-no-files-found: warn
     - name: Artifact (Debug symbols)
       uses: actions/upload-artifact@v4
       with:
