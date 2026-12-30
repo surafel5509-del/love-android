@@ -40,6 +40,7 @@ jobs:
         df -h
     - name: Build Normal Flavor
       run: |
+        set -o pipefail
         for i in 1 2 3; do
           bash ./gradlew --no-daemon --stacktrace assembleNormalRecord${{ matrix.build_type }} 2>&1 | tee /tmp/build.log
           if [ $? -eq 0 ]; then break; fi
