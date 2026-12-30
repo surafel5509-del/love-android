@@ -48,6 +48,20 @@ jobs:
         name: build-log-${{ matrix.build_type }}
         path: /tmp/build.log
         if-no-files-found: ignore
+    - name: Report error via issue
+      if: failure()
+      run: |
+        BODY_FILE=$(mktemp)
+        {
+          echo "## Build failed for ${{ matrix.build_type }}"
+          echo ""
+          echo "Commit: ${{ github.sha }}"
+          echo ""
+          echo '```'
+          cat /tmp/build.log
+          echo '```'
+        } > "$BODY_FILE"
+        gh issue create --title "CI Build Error - ${{ matrix.build_type }}" --body-file "$BODY_FILE"
     - name: Build Release-specific Binaries
       if: ${{ matrix.build_type == 'Release' }}
       run: |
